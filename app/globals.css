@@ -24,3 +24,9 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Custom styles for the dashboard */
+.chart-container {
+  position: relative;
+  height: 256px;
+}

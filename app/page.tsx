@@ -1,65 +1,144 @@
-import Image from "next/image";
+'use client';
+
+import { useEffect, useState } from 'react';
+import LineChart from './components/LineChart';
+import WarningPopup from './components/WarningPopup';
+
+interface SensorData {
+  temperature: { value: number; timestamp: number }[];
+  humidity: { value: number; timestamp: number }[];
+  pm1: { value: number; timestamp: number }[];
+  pm2_5: { value: number; timestamp: number }[];
+  pm10: { value: number; timestamp: number }[];
+}
 
 export default function Home() {
+  const [sensorData, setSensorData] = useState<SensorData>({
+    temperature: [],
+    humidity: [],
+    pm1: [],
+    pm2_5: [],
+    pm10: [],
+  });
+
+  useEffect(() => {
+    const eventSource = new EventSource('/api/sse');
+
+    eventSource.onmessage = (event) => {
+      try {
+        const data: SensorData = JSON.parse(event.data);
+        setSensorData(data);
+      } catch (err) {
+        console.error("JSON parse error:", err);
+      }
+    };
+    eventSource.onerror = (err) => {
+      console.error("SSE error:", err);
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, []);
+
+  const getLatestValue = (data: { value: number; timestamp: number }[]) => {
+    return data.length > 0 ? data[data.length - 1].value : 0;
+  };
+
+  const getChartData = (data: { value: number; timestamp: number }[]) => {
+    return data.map(item => item.value);
+  };
+
+  const getTimeline = (data: { value: number; timestamp: number }[]) => {
+    return data.map(item => new Date(item.timestamp).toLocaleTimeString());
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-blue-200 p-4">
+      <div className="max-w-7xl mx-auto">
+        <h1 className="text-3xl font-bold text-center mb-8 text-gray-800">Quang Khai Dashboard Monitoring</h1>
+        <div className="grid grid-cols-1  gap-6">
+          <div className="bg-white p-4 rounded-lg shadow-md">
+            <h2 className="text-xl font-semibold mb-4 text-gray-700">Temperature</h2>
+            <div className="h-64">
+              <LineChart
+                data={getChartData(sensorData.temperature)}
+                timeline={getTimeline(sensorData.temperature)}
+                config={{
+                  title: 'Temperature (°C)',
+                  xAxisLabel: 'Time',
+                  yAxisLabel: 'Temperature',
+                  color: 'rgb(255, 99, 132)',
+                }}
+              />
+            </div>
+          </div>
+          <div className="bg-white p-4 rounded-lg shadow-md">
+            <h2 className="text-xl font-semibold mb-4 text-gray-700">Humidity</h2>
+            <div className="h-64">
+              <LineChart
+                data={getChartData(sensorData.humidity)}
+                timeline={getTimeline(sensorData.humidity)}
+                config={{
+                  title: 'Humidity (%)',
+                  xAxisLabel: 'Time',
+                  yAxisLabel: 'Humidity',
+                  color: 'rgb(54, 162, 235)',
+                }}
+              />
+            </div>
+          </div>
+          <div className="bg-white p-4 rounded-lg shadow-md">
+            <h2 className="text-xl font-semibold mb-4 text-gray-700">PM1.0</h2>
+            <div className="h-64">
+              <LineChart
+                data={getChartData(sensorData.pm1)}
+                timeline={getTimeline(sensorData.pm1)}
+                config={{
+                  title: 'PM1.0 (µg/m³)',
+                  xAxisLabel: 'Time',
+                  yAxisLabel: 'PM1.0',
+                  color: 'rgb(255, 205, 86)',
+                }}
+              />
+            </div>
+          </div>
+          <div className="bg-white p-4 rounded-lg shadow-md">
+            <h2 className="text-xl font-semibold mb-4 text-gray-700">PM2.5</h2>
+            <div className="h-64">
+              <LineChart
+                data={getChartData(sensorData.pm2_5)}
+                timeline={getTimeline(sensorData.pm2_5)}
+                config={{
+                  title: 'PM2.5 (µg/m³)',
+                  xAxisLabel: 'Time',
+                  yAxisLabel: 'PM2.5',
+                  color: 'rgb(75, 192, 192)',
+                }}
+              />
+            </div>
+          </div>
+          <div className="bg-white p-4 rounded-lg shadow-md">
+            <h2 className="text-xl font-semibold mb-4 text-gray-700">PM10</h2>
+            <div className="h-64">
+              <LineChart
+                data={getChartData(sensorData.pm10)}
+                timeline={getTimeline(sensorData.pm10)}
+                config={{
+                  title: 'PM10 (µg/m³)',
+                  xAxisLabel: 'Time',
+                  yAxisLabel: 'PM10',
+                  color: 'rgb(153, 102, 255)',
+                }}
+              />
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
+      <WarningPopup
+        temperature={getLatestValue(sensorData.temperature)}
+        pm2_5={getLatestValue(sensorData.pm2_5)}
+      />
     </div>
   );
 }
